@@ -6,8 +6,8 @@ use crate::kalimba::{map_frequency_to_tine, KalimbaTine, TINE_MAPPING};
 const TARGET_SAMPLE_RATE: u32 = 11_025;
 const FRAME_SIZE: usize = 2_048;
 const HOP_SIZE: usize = 512;
-const MIN_FREQUENCY_HZ: f32 = 73.416;
-const MAX_FREQUENCY_HZ: f32 = 587.33;
+const MIN_DETECT_FREQUENCY_HZ: f32 = 50.0;
+const MAX_DETECT_FREQUENCY_HZ: f32 = 2_000.0;
 const YIN_THRESHOLD: f32 = 0.15;
 const MIN_RMS: f32 = 0.01;
 const MIN_CONFIDENCE: f32 = 0.65;
@@ -164,8 +164,10 @@ fn detect_pitch_frames(samples: &[f32], sample_rate: u32) -> Vec<PitchFrame> {
         return Vec::new();
     }
 
-    let min_tau = (sample_rate as f32 / MAX_FREQUENCY_HZ).floor().max(2.0) as usize;
-    let max_tau = (sample_rate as f32 / MIN_FREQUENCY_HZ)
+    let min_tau = (sample_rate as f32 / MAX_DETECT_FREQUENCY_HZ)
+        .floor()
+        .max(2.0) as usize;
+    let max_tau = (sample_rate as f32 / MIN_DETECT_FREQUENCY_HZ)
         .ceil()
         .min((FRAME_SIZE / 2) as f32) as usize;
     let mut frames = Vec::new();
@@ -225,7 +227,7 @@ fn yin_pitch(
     let refined_tau = parabolic_interpolation(&cmnd, tau);
     let frequency_hz = sample_rate as f32 / refined_tau;
 
-    if !(MIN_FREQUENCY_HZ..=MAX_FREQUENCY_HZ).contains(&frequency_hz) {
+    if !(MIN_DETECT_FREQUENCY_HZ..=MAX_DETECT_FREQUENCY_HZ).contains(&frequency_hz) {
         return None;
     }
 
